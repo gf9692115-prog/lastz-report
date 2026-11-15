@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#132a4a">
+<meta name="description" content="LastZ alliance daily score and rank report — 98 members, Mon to Sat.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LastZ Alliance — Daily Score &amp; Rank Report">
+<meta property="og:description" content="Daily scores, averages, medians, rank movement and the full rank pivot for all 98 alliance members.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23132a4a'/%3E%3Crect x='14' y='30' width='8' height='20' rx='2' fill='%234d8bf5'/%3E%3Crect x='28' y='20' width='8' height='30' rx='2' fill='%234d8bf5'/%3E%3Crect x='42' y='26' width='8' height='24' rx='2' fill='%23f4a26b'/%3E%3C/svg%3E">
+<title>LastZ Alliance — Daily Score &amp; Rank Report</title>
+<style>
+  :root{
+    --navy:#132a4a; --navy2:#1d3c66; --ink:#1b2431; --muted:#6b7684;
+    --line:#e3e8ef; --bg:#f4f6f9; --card:#ffffff;
+    --accent:#2f6fed; --sat:#c2410c; --satbg:#fff3e8;
+    --good:#0f766e; --bad:#b42318;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+  header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#28548c 100%);color:#fff;
+         padding:28px 32px 24px}
+  header h1{margin:0;font-size:26px;letter-spacing:.2px;font-weight:650}
+  header .sub{margin-top:6px;color:#c9d6ea;font-size:13px}
+  .chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+        padding:4px 10px;border-radius:999px;font-size:12px;color:#eaf1fa}
+  .wrap{max-width:1360px;margin:0 auto;padding:20px 24px 40px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-34px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+       box-shadow:0 4px 14px rgba(16,35,68,.06)}
+  .kpi .label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .kpi .value{font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .hint{font-size:12px;color:var(--muted);margin-top:2px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;
+         margin-top:18px;box-shadow:0 2px 8px rgba(16,35,68,.04)}
+  .panel h2{margin:0 0 4px;font-size:16px;font-weight:650}
+  .panel .desc{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--navy);color:#fff}
+  select,input[type=search]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;
+       background:#fff;color:var(--ink)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+  .btn:hover{border-color:#c7d2e0;background:#f8fafc}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
+       padding:3px 10px;font-size:12px;cursor:pointer;background:#fff;user-select:none}
+  .tag .dot{width:9px;height:9px;border-radius:50%}
+  .tag.off{opacity:.35}
+  svg{display:block;width:100%;height:auto}
+  .axis text{fill:#8a94a4;font-size:11px}
+  .grid line{stroke:#eef1f6;stroke-width:1}
+  .tick-label{font-size:12px;fill:#5b6675}
+  .bar-val{font-size:11.5px;fill:#3d4757;font-weight:600}
+  .tooltip{position:fixed;pointer-events:none;background:#0f1c2e;color:#fff;padding:7px 10px;border-radius:8px;
+           font-size:12px;opacity:0;transition:opacity .12s;z-index:50;white-space:nowrap;
+           box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .tooltip b{font-weight:650}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  thead th{position:sticky;top:0;background:#f7f9fc;z-index:2;font-size:11.5px;letter-spacing:.05em;
+           text-transform:uppercase;color:#5c6675;cursor:pointer;user-select:none;white-space:nowrap}
+  thead th:hover{color:var(--navy)}
+  thead th.sat{background:var(--satbg);color:var(--sat)}
+  thead th .arrow{opacity:.4;font-size:10px}
+  td.num,th.num{text-align:right}
+  tbody tr:hover{background:#f2f6ff}
+  tbody tr.sel{background:#e8f0ff}
+  .tbl-wrap{max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  #pivot{table-layout:fixed;width:100%}
+  #pivot th:nth-child(1),#pivot td:nth-child(1){width:5%}
+  #pivot th:nth-child(2),#pivot td:nth-child(2){width:19%}
+  #pivot th:nth-child(n+3):nth-child(n+8),#pivot td:nth-child(n+3):nth-child(n+8){width:8%}
+  #pivot th:nth-child(9),#pivot td:nth-child(9){width:16%}
+  #pivot th:nth-child(10),#pivot td:nth-child(10){width:12%}
+  .name-cell{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .name-cell .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  td.rank-cell{font-weight:600;text-align:center;border-radius:0}
+  td.sat-col{background:var(--satbg)}
+  tbody tr:hover td.sat-col{background:#ffe9d6}
+  .star{color:var(--sat);font-weight:700}
+  .movers{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .stat-wrap{max-height:none}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+  h3.mini{margin:0 0 6px;font-size:12.5px;color:#334155;font-weight:650}
+  h3.mini .hint{color:var(--muted);font-weight:400;font-size:11.5px;margin-left:4px}
+  #statTable td:first-child{font-weight:600}
+  #statTable th:first-child{text-align:left}
+  #statTable tr.week td{font-weight:700;background:#f7f9fd}  .movers h3{margin:0 0 8px;font-size:13.5px;color:#334155;font-weight:650}
+  .mover{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:13px}
+  .mover:last-child{border-bottom:0}
+  .up{color:var(--good);font-weight:650}
+  .down{color:var(--bad);font-weight:650}
+  .flat{color:var(--muted)}
+  footer{max-width:1360px;margin:0 auto;padding:0 24px 48px;color:var(--muted);font-size:12px}
+  footer h4{color:#334155;font-size:12.5px;margin:18px 0 6px}
+  footer ul{margin:0;padding-left:18px}
+  footer li{margin:3px 0}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.movers{grid-template-columns:1fr}
+    .stat-grid{grid-template-columns:1fr}}
+  .chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
+  .stat-grid > div{min-width:0}
+  .chart-scroll svg{display:block;width:100%;height:auto}
+  #barWrap svg{min-width:640px}
+  #bumpWrap svg{min-width:820px}
+  .stat-grid .chart-scroll svg{min-width:440px}
+  @media (max-width:700px){
+    header{padding:18px 16px 16px}
+    header h1{font-size:19px;line-height:1.3}
+    header .sub{font-size:12px}
+    .wrap{padding:14px 12px 32px}
+    .kpis{grid-template-columns:1fr 1fr;gap:10px;margin-top:-24px}
+    .kpi{padding:11px 12px}
+    .kpi .value{font-size:17px}
+    .kpi .label{font-size:10px}
+    .panel{padding:14px 14px}
+    #pivot{min-width:900px}
+    #statTable{min-width:700px}
+    .stat-wrap{max-height:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>LastZ Alliance <span style="opacity:.75">[L0LZ] Lazt of Uz</span> — Daily Score &amp; Rank Report</h1>
+  <div class="sub">Individual ranking board · Mon–Sat daily scores plus weekly total · 98 members</div>
+  <div class="chips">
+    <span class="chip">Data captured: 2026-11-15 13:56</span>
+    <span class="chip">Source: in-game “Individual Ranking” → Daily / Weekly, filtered to “My Alliance”</span>
+    <span class="chip">Saturday derived: Weekly total − (Mon…Fri)</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="kpis">
+    <div class="kpi"><div class="label">Alliance total</div><div class="value" id="kpiTotal">—</div>
+      <div class="hint">six days combined</div></div>
+    <div class="kpi"><div class="label">Members ranked</div><div class="value" id="kpiMembers">—</div>
+      <div class="hint">all present on every daily board</div></div>
+    <div class="kpi"><div class="label">Top scorer</div><div class="value" id="kpiTop">—</div>
+      <div class="hint" id="kpiTopHint">—</div></div>
+    <div class="kpi"><div class="label">Biggest day</div><div class="value" id="kpiDay">—</div>
+      <div class="hint" id="kpiDayHint">—</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Alliance points by day</h2>
+    <div class="desc">Sum of all 98 members’ scores for each day. Saturday is reconstructed from the weekly totals.</div>
+    <div class="chart-scroll" id="barWrap"><svg id="barChart" viewBox="0 0 1100 260" role="img" aria-label="Alliance points by day"></svg></div>
+  </section>
+
+  <section class="panel">
+    <h2>Daily statistics</h2>
+    <div class="desc">Average, median and spread of the members’ scores for each day. Switch the scope to include or exclude members who scored 0 on that day.</div>
+    <div class="toolbar">
+      <div class="seg" id="scopeSeg">
+        <button data-scope="all" class="on">All 98 members</button>
+        <button data-scope="scoring">Scoring members only</button>
+      </div>
+      <span style="color:var(--muted);font-size:12.5px" id="scopeNote"></span>
+    </div>
+    <div class="tbl-wrap stat-wrap">
+      <table id="statTable">
+        <thead><tr>
+          <th style="width:15%">Day</th>
+          <th class="num" style="width:14%">Total</th>
+          <th class="num" style="width:12%">Average</th>
+          <th class="num" style="width:12%">Median</th>
+          <th class="num" style="width:12%">Std dev</th>
+          <th class="num" style="width:11%">Min</th>
+          <th class="num" style="width:12%">Max</th>
+          <th class="num" style="width:8%">Scoring</th>
+          <th class="num" style="width:11%">Median / Avg</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="stat-grid">
+      <div>
+        <h3 class="mini">Average vs median by day</h3>
+        <div class="chart-scroll"><svg id="avgChart" viewBox="0 0 520 250" role="img" aria-label="Average vs median"></svg></div>
+      </div>
+      <div>
+        <h3 class="mini">Score distribution by day <span class="hint">log scale · 0-point members excluded</span></h3>
+        <div class="chart-scroll"><svg id="boxChart" viewBox="0 0 520 250" role="img" aria-label="Score distribution"></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Rank movement</h2>
+    <div class="desc">Daily rank inside the alliance (1 = best). Hover a point for score and rank; click a name in the pivot table to add or remove it here.</div>
+    <div class="toolbar">
+      <div class="seg" id="zoomSeg">
+        <button data-zoom="10">Top 10</button>
+        <button data-zoom="25" class="on">Top 25</button>
+        <button data-zoom="all">All ranks</button>
+      </div>
+      <select id="addMember"><option value="">Add member…</option></select>
+      <button class="btn" id="resetSel">Reset to top 8</button>
+      <button class="btn" id="clearSel">Clear</button>
+    </div>
+    <div class="chart-scroll" id="bumpWrap"><svg id="bumpChart" viewBox="0 0 1100 560" role="img" aria-label="Rank movement chart"></svg></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Daily rank pivot</h2>
+    <div class="desc">Rows sorted by weekly rank. Switch cells between in-game rank and raw score; the Saturday column (*) is derived, so its ranks are recomputed from the derived scores. Click a row to add or remove that member in the rank-movement chart.</div>
+    <div class="toolbar">
+      <div class="seg" id="modeSeg">
+        <button data-mode="rank" class="on">Rank</button>
+        <button data-mode="score">Score</button>
+        <button data-mode="both">Rank + score</button>
+      </div>
+      <input type="search" id="search" placeholder="Filter members…" style="min-width:220px">
+      <button class="btn" id="expand">Show all rows</button>
+      <span style="color:var(--muted);font-size:12.5px" id="rowCount"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table id="pivot">
+        <thead><tr>
+          <th data-key="rank" class="num" style="width:64px">#</th>
+          <th data-key="name" style="width:190px">Member</th>
+          <th data-key="r0" class="num">Mon</th>
+          <th data-key="r1" class="num">Tue</th>
+          <th data-key="r2" class="num">Wed</th>
+          <th data-key="r3" class="num">Thu</th>
+          <th data-key="r4" class="num">Fri</th>
+          <th data-key="r5" class="num sat">Sat <span class="star">*</span></th>
+          <th data-key="total" class="num">Weekly total</th>
+          <th data-key="delta" class="num">Mon→Sat</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Biggest rank movements (Mon → Sat)</h2>
+    <div class="desc">Rank change across the week; positive means the member climbed the board.</div>
+    <div class="movers">
+      <div><h3>Climbers</h3><div id="climbers"></div></div>
+      <div><h3>Fallers</h3><div id="fallers"></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <h4>How this was built</h4>
+    <ul>
+      <li>The report was read directly from the in-game board: <em>Individual Ranking → Daily Ranking</em> for Mon–Sat (with “My Alliance” checked), plus <em>Weekly Ranking</em> for the totals. Each board was scrolled and captured, then OCR’d row by row (rank + nickname + score).</li>
+      <li>The Saturday tab was still showing “Settling…” with no rows, so Saturday was reconstructed as <b>Weekly total − (Mon + Tue + Wed + Thu + Fri)</b>.</li>
+      <li>Checks: every board has exactly 98 rows with ranks 1–98 and scores strictly decreasing; all 98 members match one-to-one across the six boards; the sum of all weekly totals equals the sum of all daily scores (1,381,467,558 exactly); every derived Saturday value is non-negative.</li>
+      <li>Saturday ranks and the “Mon→Sat” column are computed from the derived Saturday scores. “Weekly total” and “#” come straight from the in-game weekly board.</li>
+      <li>Scores are shown exactly as displayed in game. A few nicknames use decorative fonts, so their spelling here may differ slightly from the in-game rendering.</li>
+      <li>If the weekly total itself already includes Sunday’s (current-day) points, the reconstructed Saturday values would be slightly high; based on the Mon–Sat tabs, the week covers these six days.</li>
+    </ul>
+  </footer>
+</div>
+
+<div class="tooltip" id="tip"></div>
+
+<script>
+const PAYLOAD = {"meta": {"generated": "2026-11-15 13:56", "members": 98, "total": 1381467558, "dailyTotals": [182178384, 128044772, 102035233, 396412869, 164355296, 408441004], "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}, "rows": [{"name": "issahall09", "rank": 1, "total": 218100744, "scores": [14050160, 10251344, 6647098, 40911609, 10492447, 135748086], "ranks": [1, 1, 1, 1, 1, 1]}, {"name": "1EyedWilly", "rank": 2, "total": 67986159, "scores": [4105269, 4775709, 6024744, 16065745, 6989344, 30025348], "ranks": [11, 2, 2, 3, 3, 2]}, {"name": "sliverr", "rank": 3, "total": 64133866, "scores": [4820894, 3244925, 3105776, 22019452, 8849125, 22093694], "ranks": [5, 6, 5, 2, 2, 4]}, {"name": "Sa3sSyDo", "rank": 4, "total": 51629167, "scores": [2918582, 2297628, 5396294, 14274185, 3278633, 23463845], "ranks": [21, 15, 3, 5, 9, 3]}, {"name": "Killshot28", "rank": 5, "total": 38326437, "scores": [2660560, 3425517, 3781488, 15702611, 6090127, 6666134], "ranks": [23, 4, 4, 4, 4, 11]}, {"name": "MuffHugga", "rank": 6, "total": 33609562, "scores": [7277339, 2483481, 1949201, 5845408, 4436568, 11617565], "ranks": [2, 11, 7, 18, 7, 5]}, {"name": "Petit Rêve", "rank": 7, "total": 30181706, "scores": [4787849, 2515920, 1718931, 8772442, 2866858, 9519706], "ranks": [6, 10, 13, 9, 11, 6]}, {"name": "KungFuuPanda", "rank": 8, "total": 26043851, "scores": [4765522, 2725045, 960301, 6410046, 4956888, 6226049], "ranks": [7, 8, 37, 15, 5, 13]}, {"name": "Drakiuus", "rank": 9, "total": 25826821, "scores": [5366749, 2355402, 1215503, 9204995, 4738616, 2945556], "ranks": [3, 13, 24, 6, 6, 27]}, {"name": "SASSYzzz", "rank": 10, "total": 24419753, "scores": [4866550, 2612039, 1584526, 8192020, 1745943, 5418675], "ranks": [4, 9, 16, 10, 26, 15]}, {"name": "LazB", "rank": 11, "total": 23795167, "scores": [3442840, 4378084, 1295488, 5372761, 3141813, 6164181], "ranks": [15, 3, 21, 20, 10, 14]}, {"name": "VECiHiK-IX", "rank": 12, "total": 22225109, "scores": [3691446, 2327506, 1648411, 7828106, 2826992, 3902648], "ranks": [14, 14, 14, 11, 12, 22]}, {"name": "Karterkor", "rank": 13, "total": 21927055, "scores": [2952972, 1920289, 888225, 9066670, 2656904, 4441995], "ranks": [19, 20, 42, 8, 13, 17]}, {"name": "SEMPAK", "rank": 14, "total": 21790925, "scores": [1903704, 2209182, 1417835, 6619384, 1586471, 8054349], "ranks": [33, 16, 18, 14, 33, 9]}, {"name": "Danilo1933", "rank": 15, "total": 20471018, "scores": [4303359, 2087623, 1182094, 7340510, 2326941, 3230491], "ranks": [10, 17, 26, 13, 17, 26]}, {"name": "Dbandz22", "rank": 16, "total": 17583399, "scores": [2419864, 3292144, 1161278, 4501244, 3513569, 2695300], "ranks": [25, 5, 28, 23, 8, 28]}, {"name": "SELENE", "rank": 17, "total": 17492309, "scores": [4463497, 1464979, 868832, 6282413, 2275290, 2137298], "ranks": [9, 36, 45, 16, 19, 32]}, {"name": "Z-Fashion", "rank": 18, "total": 16598144, "scores": [2239415, 2814842, 1169155, 7575813, 1605852, 1193067], "ranks": [27, 7, 27, 12, 32, 50]}, {"name": "DriFi", "rank": 19, "total": 16314349, "scores": [1820918, 1598470, 1825837, 9166212, 1547980, 354932], "ranks": [36, 32, 10, 7, 39, 80]}, {"name": "-Eser-", "rank": 20, "total": 15903633, "scores": [1557930, 1614226, 760498, 2028812, 1186816, 8755351], "ranks": [44, 31, 52, 66, 55, 7]}, {"name": "BLINKSHOT", "rank": 21, "total": 15866250, "scores": [1990152, 1559242, 876296, 5329776, 1871946, 4238838], "ranks": [31, 34, 44, 21, 21, 18]}, {"name": "Josh fatal", "rank": 22, "total": 15689528, "scores": [1878163, 1706511, 1250023, 4218595, 1808074, 4828162], "ranks": [34, 23, 22, 29, 24, 16]}, {"name": "HellBellez", "rank": 23, "total": 15606653, "scores": [4631745, 1426100, 1756622, 6151286, 1142622, 498278], "ranks": [8, 40, 12, 17, 59, 73]}, {"name": "PRENS", "rank": 24, "total": 15491504, "scores": [2936454, 2430684, 968768, 2987617, 2507572, 3660409], "ranks": [20, 12, 36, 47, 15, 23]}, {"name": "Dimarzio", "rank": 25, "total": 15119025, "scores": [3139578, 1636173, 1913028, 5567044, 2529368, 333834], "ranks": [16, 30, 8, 19, 14, 82]}, {"name": "TONY80", "rank": 26, "total": 14739886, "scores": [3739920, 2004820, 1209606, 4327714, 1563968, 1893858], "ranks": [12, 18, 25, 26, 37, 35]}, {"name": "CrueL", "rank": 27, "total": 14474184, "scores": [2968275, 1661212, 728387, 3170637, 2309594, 3636079], "ranks": [18, 27, 56, 42, 18, 24]}, {"name": "SharkNavigator", "rank": 28, "total": 13540265, "scores": [1702949, 1430834, 1053354, 4321751, 1675904, 3355473], "ranks": [40, 39, 33, 27, 30, 25]}, {"name": "Pavard", "rank": 29, "total": 13215670, "scores": [599548, 480269, 740921, 1853083, 1186435, 8355414], "ranks": [78, 77, 54, 68, 56, 8]}, {"name": "-Barney Ross-", "rank": 30, "total": 12527305, "scores": [2289143, 1694785, 1832706, 3483131, 1626346, 1601194], "ranks": [26, 25, 9, 38, 31, 40]}, {"name": "NetherMind", "rank": 31, "total": 12361089, "scores": [1713791, 1299517, 1332123, 1645697, 2269279, 4100682], "ranks": [39, 44, 19, 71, 20, 19]}, {"name": "Lord Starkiller", "rank": 32, "total": 11946720, "scores": [721040, 1432445, 1517973, 2514271, 1805985, 3955006], "ranks": [69, 38, 17, 56, 25, 21]}, {"name": "Camelbaz", "rank": 33, "total": 11898395, "scores": [2066318, 1435338, 942587, 4437484, 1498576, 1518092], "ranks": [30, 37, 40, 24, 43, 41]}, {"name": "Lacigga", "rank": 34, "total": 11542662, "scores": [2088383, 1732384, 2002983, 3075100, 1564802, 1079010], "ranks": [29, 22, 6, 45, 36, 55]}, {"name": "nogg", "rank": 35, "total": 11507240, "scores": [2195864, 1654960, 1814574, 3045712, 1417008, 1379122], "ranks": [28, 28, 11, 46, 46, 45]}, {"name": "Hoohooo", "rank": 36, "total": 11412334, "scores": [1353582, 1638064, 1329195, 4358845, 1729748, 1002900], "ranks": [55, 29, 20, 25, 27, 58]}, {"name": "LouieThatDude", "rank": 37, "total": 11083904, "scores": [1500374, 1702244, 993588, 3554302, 1822562, 1510834], "ranks": [48, 24, 34, 35, 23, 42]}, {"name": "G8T", "rank": 38, "total": 10870908, "scores": [1540511, 1419057, 619030, 3599350, 1706938, 1986022], "ranks": [46, 41, 65, 33, 28, 34]}, {"name": "Montiary", "rank": 39, "total": 10649007, "scores": [1873130, 1779747, 804675, 3569200, 1581158, 1041097], "ranks": [35, 21, 50, 34, 34, 56]}, {"name": "Srbin5", "rank": 40, "total": 10477182, "scores": [1487474, 806399, 879433, 4973945, 1214917, 1115014], "ranks": [50, 60, 43, 22, 54, 53]}, {"name": "VedaBby", "rank": 41, "total": 10429727, "scores": [2872880, 1013881, 1055224, 3194119, 1299842, 993781], "ranks": [22, 52, 32, 41, 52, 59]}, {"name": "4ka5Pancer", "rank": 42, "total": 10358311, "scores": [1773815, 1989676, 666890, 2908783, 1685867, 1333280], "ranks": [37, 19, 60, 48, 29, 47]}, {"name": "Onslaught53", "rank": 43, "total": 10307000, "scores": [3049459, 1054720, 929643, 2839999, 1312331, 1120848], "ranks": [17, 50, 41, 50, 49, 52]}, {"name": "06AZRAIL", "rank": 44, "total": 10043824, "scores": [682724, 459823, 674376, 926832, 648715, 6651354], "ranks": [72, 80, 58, 82, 81, 12]}, {"name": "madgaucho", "rank": 45, "total": 9816988, "scores": [1945334, 1565200, 1240650, 3755870, 949634, 360300], "ranks": [32, 33, 23, 32, 68, 79]}, {"name": "Quicksnack", "rank": 46, "total": 9553362, "scores": [1541015, 1401063, 860319, 2726869, 1340062, 1684034], "ranks": [45, 42, 46, 54, 47, 38]}, {"name": "Jem", "rank": 47, "total": 9469256, "scores": [1082662, 1686669, 627775, 2824100, 1516484, 1731566], "ranks": [61, 26, 64, 52, 41, 36]}, {"name": "AleMdaR", "rank": 48, "total": 9433162, "scores": [733273, 471511, 651870, 2181192, 1325790, 4069526], "ranks": [67, 78, 62, 63, 48, 20]}, {"name": "Themft", "rank": 49, "total": 9383504, "scores": [2560568, 982107, 982412, 3094925, 1302731, 460761], "ranks": [24, 53, 35, 43, 51, 74]}, {"name": "WikiD", "rank": 50, "total": 9159905, "scores": [1157623, 1183564, 1088865, 3329298, 1015049, 1385506], "ranks": [59, 45, 30, 40, 63, 44]}, {"name": "Gehu Haneut", "rank": 51, "total": 9002813, "scores": [0, 0, 1074255, 3765827, 1513477, 2649254], "ranks": [92, 91, 31, 31, 42, 29]}, {"name": "Selim yasaralp", "rank": 52, "total": 8836671, "scores": [804230, 510256, 545113, 3794512, 1580267, 1602293], "ranks": [65, 75, 72, 30, 35, 39]}, {"name": "xTacZ", "rank": 53, "total": 8816262, "scores": [1646444, 607928, 1647124, 2907496, 1016675, 990595], "ranks": [42, 69, 15, 49, 62, 60]}, {"name": "LaDeeDaDa", "rank": 54, "total": 8731888, "scores": [1410720, 622942, 513056, 3403103, 350937, 2431130], "ranks": [53, 66, 77, 39, 90, 31]}, {"name": "Razorback1967", "rank": 55, "total": 8641371, "scores": [1153617, 1144220, 954328, 3524994, 1557329, 306883], "ranks": [60, 48, 39, 37, 38, 85]}, {"name": "WaRRiOrKiNg", "rank": 56, "total": 8605923, "scores": [3738193, 0, 581668, 3094830, 778554, 412678], "ranks": [13, 93, 70, 44, 77, 77]}, {"name": "jazzygangster", "rank": 57, "total": 8132911, "scores": [1726457, 1542426, 1120563, 2480687, 964045, 298733], "ranks": [38, 35, 29, 57, 67, 86]}, {"name": "WINTERGREEN", "rank": 58, "total": 8106645, "scores": [1478119, 701228, 650329, 2159808, 1426262, 1690899], "ranks": [51, 62, 63, 64, 45, 37]}, {"name": "Ozay D", "rank": 59, "total": 8023334, "scores": [1680928, 1070826, 474222, 1922350, 1539924, 1335084], "ranks": [41, 49, 80, 67, 40, 46]}, {"name": "AF95", "rank": 60, "total": 7916205, "scores": [1228444, 1148436, 797831, 2272271, 1455324, 1013899], "ranks": [58, 47, 51, 60, 44, 57]}, {"name": "MALECITE", "rank": 61, "total": 7716740, "scores": [1318283, 1151060, 840423, 2730879, 1053637, 622458], "ranks": [56, 46, 48, 53, 61, 68]}, {"name": "HANIBAL-HUNTER", "rank": 62, "total": 7441399, "scores": [516468, 645410, 819809, 1079799, 1865302, 2514611], "ranks": [79, 64, 49, 81, 22, 30]}, {"name": "Cansuland", "rank": 63, "total": 7251561, "scores": [1561471, 540694, 694783, 2404784, 935912, 1113917], "ranks": [43, 72, 57, 58, 69, 54]}, {"name": "Ruthless Hawk", "rank": 64, "total": 7133803, "scores": [0, 0, 0, 0, 0, 7133803], "ranks": [97, 97, 97, 97, 98, 10]}, {"name": "SIMBA", "rank": 65, "total": 7102134, "scores": [804911, 1330885, 440468, 2194793, 1013885, 1317192], "ranks": [64, 43, 81, 62, 64, 48]}, {"name": "NSKK", "rank": 66, "total": 7036429, "scores": [1391651, 841683, 582482, 2825451, 866697, 528465], "ranks": [54, 59, 69, 51, 70, 72]}, {"name": "chaduq", "rank": 67, "total": 6716093, "scores": [0, 0, 0, 3530332, 2415953, 769808], "ranks": [90, 89, 91, 36, 16, 65]}, {"name": "charly007", "rank": 68, "total": 6032178, "scores": [1245482, 612692, 520928, 1556610, 1167742, 928724], "ranks": [57, 68, 75, 72, 58, 62]}, {"name": "GAMBUSA", "rank": 69, "total": 5988363, "scores": [1523631, 505087, 731776, 2095393, 361536, 770940], "ranks": [47, 76, 55, 65, 89, 64]}, {"name": "Reezers", "rank": 70, "total": 5959896, "scores": [0, 0, 0, 4239988, 1309678, 410230], "ranks": [95, 95, 95, 28, 50, 78]}, {"name": "Magni1508", "rank": 71, "total": 5941194, "scores": [506182, 1016601, 664833, 2208190, 562680, 982708], "ranks": [83, 51, 61, 61, 82, 61]}, {"name": "NoypiZ702", "rank": 72, "total": 5604920, "scores": [1438083, 203182, 518797, 1794114, 818386, 832358], "ranks": [52, 83, 76, 69, 74, 63]}, {"name": "CultReaperRT", "rank": 73, "total": 5353814, "scores": [426685, 557542, 672749, 2366743, 1004587, 325508], "ranks": [84, 70, 59, 59, 65, 84]}, {"name": "Moo Innit", "rank": 74, "total": 5320229, "scores": [413831, 881943, 760414, 1269064, 0, 1994977], "ranks": [85, 58, 53, 77, 95, 33]}, {"name": "Rexx", "rank": 75, "total": 5245626, "scores": [1490891, 268020, 3216, 1457247, 829612, 1196640], "ranks": [49, 81, 89, 76, 72, 49]}, {"name": "Gözükara27", "rank": 76, "total": 5153347, "scores": [0, 0, 0, 2681064, 990500, 1481783], "ranks": [94, 94, 94, 55, 66, 43]}, {"name": "xx renegade", "rank": 77, "total": 4987299, "scores": [1042907, 882529, 840566, 1753413, 21354, 446530], "ranks": [62, 57, 47, 70, 93, 75]}, {"name": "Face33", "rank": 78, "total": 4645536, "scores": [697659, 936094, 525000, 1529951, 717236, 239596], "ranks": [70, 54, 74, 73, 80, 87]}, {"name": "eLiTe", "rank": 79, "total": 4579085, "scores": [506334, 636386, 332279, 1158178, 808581, 1137327], "ranks": [82, 65, 86, 80, 75, 51]}, {"name": "hobie1979", "rank": 80, "total": 4422773, "scores": [506946, 528023, 956848, 580475, 1287753, 562728], "ranks": [81, 74, 38, 86, 53, 69]}, {"name": "Starlita", "rank": 81, "total": 4368070, "scores": [616492, 781580, 526826, 1459672, 861749, 121751], "ranks": [77, 61, 73, 75, 71, 94]}, {"name": "Justz", "rank": 82, "total": 4361530, "scores": [511086, 895310, 498691, 1470000, 769843, 216600], "ranks": [80, 56, 78, 74, 78, 88]}, {"name": "arnas", "rank": 83, "total": 4354430, "scores": [658167, 461916, 375555, 1173412, 1128148, 557232], "ranks": [75, 79, 85, 79, 60, 70]}, {"name": "Hellico", "rank": 84, "total": 4062349, "scores": [724853, 617283, 585455, 766329, 1171190, 197239], "ranks": [68, 67, 68, 83, 57, 90]}, {"name": "BigWayner", "rank": 85, "total": 3906365, "scores": [637613, 930699, 605140, 675512, 519613, 537788], "ranks": [76, 55, 66, 85, 86, 71]}, {"name": "MAGIC", "rank": 86, "total": 3283378, "scores": [696007, 683685, 576738, 439293, 533696, 353959], "ranks": [71, 63, 71, 91, 85, 81]}, {"name": "Che Guevara", "rank": 87, "total": 3022474, "scores": [895631, 546000, 423179, 712678, 246226, 198760], "ranks": [63, 71, 82, 84, 91, 89]}, {"name": "Micheller", "rank": 88, "total": 2666631, "scores": [0, 0, 0, 1206177, 756383, 704071], "ranks": [91, 90, 92, 78, 79, 66]}, {"name": "EIAforado", "rank": 89, "total": 2611380, "scores": [659505, 536431, 410914, 555247, 435810, 13473], "ranks": [74, 73, 83, 88, 88, 96]}, {"name": "sanasoliwarrior", "rank": 90, "total": 2490389, "scores": [770014, 93874, 479243, 571668, 478722, 96868], "ranks": [66, 84, 79, 87, 87, 95]}, {"name": "Nihilxyz", "rank": 91, "total": 2112156, "scores": [322333, 79947, 244897, 504040, 805112, 155827], "ranks": [87, 86, 87, 89, 76, 92]}, {"name": "VictorDoom1", "rank": 92, "total": 1901180, "scores": [674271, 80279, 395830, 251117, 166279, 333404], "ranks": [73, 85, 84, 92, 92, 83]}, {"name": "GTAVI", "rank": 93, "total": 1872715, "scores": [383546, 262527, 113550, 462225, 1396, 649471], "ranks": [86, 82, 88, 90, 94, 67]}, {"name": "Horizon$", "rank": 94, "total": 1738932, "scores": [139133, 55794, 589944, 236188, 555692, 162181], "ranks": [88, 87, 67, 93, 83, 91]}, {"name": "Ezgi ·", "rank": 95, "total": 1246931, "scores": [0, 0, 0, 0, 820473, 426458], "ranks": [89, 88, 90, 94, 73, 76]}, {"name": "Cs House", "rank": 96, "total": 688282, "scores": [0, 0, 0, 0, 548655, 139627], "ranks": [98, 98, 98, 98, 84, 93]}, {"name": "Z-ZZero", "rank": 97, "total": 0, "scores": [0, 0, 0, 0, 0, 0], "ranks": [93, 92, 93, 95, 96, 97]}, {"name": "ahmedamin", "rank": 98, "total": 0, "scores": [0, 0, 0, 0, 0, 0], "ranks": [96, 96, 96, 96, 97, 98]}]};
+const META = PAYLOAD.meta;
+const ROWS = PAYLOAD.rows;
+const DAYS = META.days;
+
+const PALETTE = ["#2f6fed","#e4572e","#17a673","#8b5cf6","#e0a300","#0ea5e9","#d6336c","#6b7280",
+                 "#84cc16","#f97316","#14b8a6","#a855f7"];
+const colorOf = name => PALETTE[[...name].reduce((a,c)=>a+c.charCodeAt(0),0) % PALETTE.length];
+
+const fmt = n => (n==null? "—" : n.toLocaleString("en-US"));
+const fmtShort = n => {
+  if (n >= 1e9) return (n/1e9).toFixed(2)+"B";
+  if (n >= 1e6) return (n/1e6).toFixed(1)+"M";
+  if (n >= 1e3) return (n/1e3).toFixed(1)+"K";
+  return ""+n;
+};
+const tip = document.getElementById("tip");
+function showTip(evt, html){
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const pad = 14;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  const r = tip.getBoundingClientRect();
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+  tip.style.left = x+"px"; tip.style.top = y+"px";
+}
+function hideTip(){ tip.style.opacity = 0; }
+
+/* ---------- KPIs ---------- */
+(function(){
+  document.getElementById("kpiTotal").textContent = fmt(META.total);
+  document.getElementById("kpiMembers").textContent = META.members;
+  const top = ROWS[0];
+  document.getElementById("kpiTop").textContent = top.name;
+  document.getElementById("kpiTopHint").textContent = fmtShort(top.total)+" pts · "+(100*top.total/META.total).toFixed(1)+"% of alliance";
+  const maxIdx = META.dailyTotals.indexOf(Math.max(...META.dailyTotals));
+  document.getElementById("kpiDay").textContent = DAYS[maxIdx];
+  document.getElementById("kpiDayHint").textContent = fmtShort(META.dailyTotals[maxIdx])+" pts"+(maxIdx===5?" · reconstructed":"");
+})();
+
+/* ---------- bar chart ---------- */
+function renderBars(){
+  const svg = document.getElementById("barChart");
+  const W = 1100, H = 260, m = {l:70,r:20,t:18,b:34};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const raw = Math.max(...META.dailyTotals);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw/4)));
+  const f = raw/4/mag;
+  const nice = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10;
+  const step = nice*mag;
+  const nTicks = Math.ceil(raw/step);
+  const max = nTicks*step;
+  const ticks = [];
+  for (let k=0; k<=nTicks; k++) ticks.push(k*step);
+  const bw = iw/DAYS.length*0.52;
+  let out = "";
+  ticks.forEach(v=>{
+    const y = m.t + ih - ih*(v/max);
+    out += `<g class="grid"><line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}"/></g>`;
+    out += `<text class="axis" x="${m.l-10}" y="${y+4}" text-anchor="end">${fmtShort(v)}</text>`;
+  });
+  META.dailyTotals.forEach((v,i)=>{
+    const cx = m.l + iw*(i+0.5)/DAYS.length;
+    const h = ih*v/max;
+    const isSat = i===5;
+    out += `<rect x="${cx-bw/2}" y="${m.t+ih-h}" width="${bw}" height="${h}" rx="6"
+             fill="${isSat? '#f4a26b' : 'url(#gBar)'}" data-day="${DAYS[i]}" data-val="${v}"
+             style="cursor:pointer"/>`;
+    out += `<text class="bar-val" x="${cx}" y="${m.t+ih-h-8}" text-anchor="middle">${fmtShort(v)}</text>`;
+    out += `<text class="tick-label" x="${cx}" y="${H-12}" text-anchor="middle">${DAYS[i]}${isSat?" *":""}</text>`;
+  });
+  out += `<defs><linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4d8bf5"/><stop offset="100%" stop-color="#2f6fed"/></linearGradient></defs>`;
+  svg.innerHTML = out;
+  svg.querySelectorAll("rect").forEach(el=>{
+    el.addEventListener("mousemove", e=> showTip(e,
+      `<b>${el.dataset.day}</b><br>${fmt(+el.dataset.val)} pts<br>`+
+      `<span style="opacity:.7">${(100*el.dataset.val/META.total).toFixed(1)}% of the week</span>`));
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+/* ---------- statistics ---------- */
+function quantile(sorted, q){
+  if (!sorted.length) return 0;
+  const pos = (sorted.length-1)*q;
+  const base = Math.floor(pos), rest = pos-base;
+  const lo = sorted[base], hi = sorted[Math.min(base+1, sorted.length-1)];
+  return lo + (hi-lo)*rest;
+}
+function aggregate(values, scope){
+  const all = values;
+  const vals = scope==="all" ? all.slice() : all.filter(v=>v>0);
+  const sorted = vals.slice().sort((a,b)=>a-b);
+  const n = vals.length || 1;
+  const total = all.reduce((a,b)=>a+b,0);
+  const mean = vals.reduce((a,b)=>a+b,0)/n;
+  const med = quantile(sorted, 0.5);
+  const sd = Math.sqrt(vals.reduce((s,v)=>s+(v-mean)*(v-mean),0)/n);
+  return {total, n: vals.length, mean, med, sd,
+          min: sorted.length? sorted[0]:0, max: sorted.length? sorted[sorted.length-1]:0,
+          scoring: all.filter(v=>v>0).length};
+}
+const statState = {scope:"all"};
+
+function statRows(){
+  const rows = DAYS.map((d,i)=> Object.assign({day:d, sat:i===5},
+      aggregate(ROWS.map(r=>r.scores[i]), statState.scope)));
+  rows.push(Object.assign({day:"Week total", week:true},
+      aggregate(ROWS.map(r=>r.total), statState.scope)));
+  return rows;
+}
+
+function renderStats(){
+  const rows = statRows();
+  document.querySelector("#statTable tbody").innerHTML = rows.map(r=>{
+    const ratio = r.mean ? (100*r.med/r.mean) : 0;
+    return `<tr class="${r.week?'week':''}">
+      <td>${r.day}${r.sat?' <span class="star">*</span>':''}</td>
+      <td class="num">${fmt(r.total)}</td>
+      <td class="num">${fmt(Math.round(r.mean))}</td>
+      <td class="num">${fmt(Math.round(r.med))}</td>
+      <td class="num">${fmt(Math.round(r.sd))}</td>
+      <td class="num">${fmt(r.min)}</td>
+      <td class="num">${fmt(r.max)}</td>
+      <td class="num">${r.scoring}</td>
+      <td class="num">${ratio.toFixed(0)}%</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("scopeNote").textContent =
+    statState.scope==="all"
+      ? "Average over all 98 members (0-point members included)."
+      : "Average over members scoring above 0 on that day.";
+  renderAvgChart(rows);
+  renderBoxChart();
+}
+
+function renderAvgChart(rows){
+  const svg = document.getElementById("avgChart");
+  const W=520,H=250,m={l:56,r:14,t:26,b:34};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const data = rows.slice(0,6);
+  const mx = Math.max(...data.map(d=>Math.max(d.mean,d.med)));
+  const mag = Math.pow(10, Math.floor(Math.log10(mx/3)));
+  const f = (mx/3)/mag, nice = f<1.5?1:f<3?2:f<7?5:10;
+  const step = nice*mag, max = Math.ceil(mx/step)*step;
+  const bw = iw/6*0.28;
+  let out = `<g><rect x="${m.l}" y="6" width="9" height="9" rx="2" fill="#2f6fed"/><text x="${m.l+14}" y="14" font-size="10.5" fill="#5b6675">Average</text>
+      <rect x="${m.l+82}" y="6" width="9" height="9" rx="2" fill="#17a673"/><text x="${m.l+96}" y="14" font-size="10.5" fill="#5b6675">Median</text></g>`;
+  for (let t=0;t<=max+1;t+=step){
+    const y = m.t+ih-ih*t/max;
+    out += `<g class="grid"><line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}"/></g>`;
+    out += `<text class="axis" x="${m.l-8}" y="${y+4}" text-anchor="end">${fmtShort(t)}</text>`;
+  }
+  data.forEach((d,i)=>{
+    const cx = m.l + iw*(i+0.5)/6;
+    const h1 = ih*d.mean/max, h2 = ih*d.med/max;
+    out += `<rect x="${cx-bw-2}" y="${m.t+ih-h1}" width="${bw}" height="${h1}" rx="3" fill="#2f6fed"/>`;
+    out += `<rect x="${cx+2}" y="${m.t+ih-h2}" width="${bw}" height="${h2}" rx="3" fill="#17a673"/>`;
+    out += `<text x="${cx-bw/2-2}" y="${m.t+ih-h1-5}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#2f6fed">${fmtShort(d.mean)}</text>`;
+    out += `<text x="${cx+bw/2+2}" y="${m.t+ih-h2-5}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#137a55">${fmtShort(d.med)}</text>`;
+    out += `<text class="tick-label" x="${cx}" y="${H-12}" text-anchor="middle">${d.day}${i===5?" *":""}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+function renderBoxChart(){
+  const svg = document.getElementById("boxChart");
+  const W=520,H=250,m={l:56,r:14,t:18,b:34};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const per = DAYS.map((d,i)=>{
+    const vals = ROWS.map(r=>r.scores[i]).filter(x=>x>0).sort((a,b)=>a-b);
+    return {day:d, n:vals.length, min:vals[0], q1:quantile(vals,.25), med:quantile(vals,.5),
+            q3:quantile(vals,.75), max:vals[vals.length-1],
+            mean: vals.reduce((a,b)=>a+b,0)/vals.length};
+  });
+  const loRaw = Math.min(...per.map(p=>p.min));
+  const hiRaw = Math.max(...per.map(p=>p.max));
+  const lo = Math.pow(10, Math.floor(Math.log10(loRaw*0.85)));
+  const hi = hiRaw*1.18;
+  const span = Math.log10(hi)-Math.log10(lo);
+  const yl = v => m.t + ih - ih*(Math.log10(Math.max(v,lo))-Math.log10(lo))/span;
+  let out = "";
+  for (let e=Math.ceil(Math.log10(lo)); e<=Math.floor(Math.log10(hi)); e++){
+    const v = Math.pow(10,e), y = yl(v);
+    out += `<g class="grid"><line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}"/></g>`;
+    out += `<text class="axis" x="${m.l-8}" y="${y+4}" text-anchor="end">${fmtShort(v)}</text>`;
+  }
+  const bw = 34;
+  per.forEach((p,i)=>{
+    const cx = m.l + iw*(i+0.5)/6, c = p.day;
+    out += `<g class="bxp" data-i="${i}" style="cursor:pointer">`;
+    out += `<line x1="${cx}" x2="${cx}" y1="${yl(p.max)}" y2="${yl(p.min)}" stroke="#8fa3bf" stroke-width="1.2"/>`;
+    out += `<line x1="${cx-8}" x2="${cx+8}" y1="${yl(p.max)}" y2="${yl(p.max)}" stroke="#8fa3bf" stroke-width="1.6"/>`;
+    out += `<line x1="${cx-8}" x2="${cx+8}" y1="${yl(p.min)}" y2="${yl(p.min)}" stroke="#8fa3bf" stroke-width="1.6"/>`;
+    const yq3 = yl(p.q3), yq1 = yl(p.q1);
+    out += `<rect x="${cx-bw/2}" y="${yq3}" width="${bw}" height="${Math.max(1.5, yq1-yq3)}" rx="3"
+              fill="#dbe7ff" stroke="#2f6fed" stroke-width="1.3"/>`;
+    out += `<line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${yl(p.med)}" y2="${yl(p.med)}" stroke="#17a673" stroke-width="2.6"/>`;
+    const my = yl(p.mean);
+    out += `<path d="M${cx},${my-4.5} L${cx+4.5},${my} L${cx},${my+4.5} L${cx-4.5},${my} Z" fill="#e4572e"/>`;
+    out += `</g>`;
+    out += `<text class="tick-label" x="${cx}" y="${H-12}" text-anchor="middle">${c}${i===5?" *":""}</text>`;
+  });
+  out += `<g><rect x="${m.l}" y="2" width="9" height="9" rx="2" fill="#dbe7ff" stroke="#2f6fed"/><text x="${m.l+14}" y="10" font-size="10.5" fill="#5b6675">Q1–Q3</text>
+      <line x1="${m.l+64}" x2="${m.l+78}" y1="7" y2="7" stroke="#17a673" stroke-width="2.6"/><text x="${m.l+83}" y="10" font-size="10.5" fill="#5b6675">Median</text>
+      <path d="M${m.l+140},2.5 L${m.l+144},7 L${m.l+140},11.5 L${m.l+136},7 Z" fill="#e4572e"/><text x="${m.l+149}" y="10" font-size="10.5" fill="#5b6675">Mean</text></g>`;
+  svg.innerHTML = out;
+  svg.querySelectorAll(".bxp").forEach(g=>{
+    const p = per[+g.dataset.i];
+    g.addEventListener("mousemove", e=> showTip(e,
+      `<b>${p.day}</b> · ${p.n} scoring members<br>max ${fmt(p.max)}<br>Q3 ${fmt(Math.round(p.q3))}<br>`+
+      `median ${fmt(Math.round(p.med))}<br>Q1 ${fmt(Math.round(p.q1))}<br>min ${fmt(p.min)}<br>`+
+      `<span style="opacity:.75">mean ${fmt(Math.round(p.mean))}</span>`));
+    g.addEventListener("mouseleave", hideTip);
+  });
+}
+
+document.getElementById("scopeSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on", x===b));
+  statState.scope = b.dataset.scope;
+  renderStats();
+});
+
+/* ---------- bump chart ---------- */
+const state = { selected: new Set(ROWS.slice(0,8).map(r=>r.name)), zoom:"25", hover:null };
+
+function maxRank(){ return state.zoom==="all" ? META.members : +state.zoom; }
+
+function renderBump(){
+  const svg = document.getElementById("bumpChart");
+  const W=1100, H=560, m={l:64,r:196,t:26,b:44};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const top = maxRank();
+  const x = i => m.l + iw*i/(DAYS.length-1);
+  const y = r => m.t + ih*Math.min(r, top)/Math.max(top,1);
+  let out = `<defs><clipPath id="plot"><rect x="${m.l-6}" y="${m.t-10}" width="${iw+12}" height="${ih+20}"/></clipPath></defs>`;
+  const ticks = top<=10 ? [1,2,3,4,5,6,7,8,9,10]
+             : top<=25 ? [1,5,10,15,20,25]
+             : [1,5,10,20,30,50,75,98];
+  ticks.forEach(t=>{
+    const yy=y(t);
+    out += `<g class="grid"><line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}"/></g>`;
+    out += `<text class="axis" x="${m.l-10}" y="${yy+4}" text-anchor="end">#${t}</text>`;
+  });
+  DAYS.forEach((d,i)=>{
+    out += `<text class="tick-label" x="${x(i)}" y="${H-16}" text-anchor="middle">${d}${i===5?" *":""}</text>`;
+  });
+  const sel = ROWS.filter(r=>state.selected.has(r.name));
+  // faint context lines
+  out += `<g clip-path="url(#plot)">`;
+  ROWS.forEach(r=>{
+    if (state.selected.has(r.name)) return;
+    const pts = r.ranks.map((rk,i)=>`${x(i)},${y(rk)}`).join(" ");
+    out += `<polyline points="${pts}" fill="none" stroke="#d5dce8" stroke-width="1" opacity=".55"/>`;
+  });
+  out += `</g>`;
+
+  // labels with collision avoidance
+  const labels = sel.filter(r=> r.ranks[5] <= top + 0.5).map(r=>({name:r.name, rank:r.ranks[5], y:y(r.ranks[5]), c:colorOf(r.name)}));
+  labels.sort((a,b)=>a.y-b.y);
+  const minGap = 15;
+  for (let i=1;i<labels.length;i++){
+    if (labels[i].y - labels[i-1].y < minGap) labels[i].y = labels[i-1].y + minGap;
+  }
+  const maxY = m.t + ih - 4;
+  for (let i=labels.length-1;i>=0;i--){
+    if (labels[i].y > maxY) labels[i].y = maxY;
+    if (i>0 && labels[i].y - labels[i-1].y < minGap) labels[i-1].y = labels[i].y - minGap;
+  }
+
+  out += `<g clip-path="url(#plot)">`;
+  sel.forEach(r=>{
+    const c = colorOf(r.name);
+    const pts = r.ranks.map((rk,i)=>`${x(i)},${y(rk)}`).join(" ");
+    const hl = state.hover===r.name;
+    out += `<g class="mline" data-name="${r.name}">`;
+    out += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${hl?3.6:2.2}"
+             stroke-linejoin="round" opacity="${state.hover && !hl ? .22 : .95}"/>`;
+    r.ranks.forEach((rk,i)=>{
+      out += `<circle cx="${x(i)}" cy="${y(rk)}" r="${hl?5.2:3.6}" fill="${c}" stroke="#fff" stroke-width="1.2"
+               data-i="${i}" opacity="${state.hover && !hl ? .22 : 1}" style="cursor:pointer"/>`;
+    });
+    out += `</g>`;
+  });
+  out += `</g>`;
+
+  // right-hand labels (outside clip)
+  labels.forEach(l=>{
+    const row = ROWS.find(r=>r.name===l.name);
+    const lx = x(5)+12;
+    const ly = l.y;
+    out += `<g class="mlabel" data-name="${l.name}" style="cursor:pointer" opacity="${state.hover && state.hover!==l.name ? .3:1}">
+      <line x1="${x(5)+5}" y1="${y(row.ranks[5])}" x2="${lx-4}" y2="${ly}" stroke="${l.c}" stroke-width="1" opacity=".55"/>
+      <circle cx="${lx+3}" cy="${ly}" r="3" fill="${l.c}"/>
+      <text x="${lx+11}" y="${ly+4}" fill="${l.c}" font-size="12.5" font-weight="600">${l.name} · #${l.rank}</text>
+    </g>`;
+  });
+  svg.innerHTML = out;
+
+  svg.querySelectorAll(".mline").forEach(g=>{
+    const name = g.dataset.name;
+    g.addEventListener("mouseenter", ()=>{ state.hover=name; renderBump(); });
+    g.addEventListener("mouseleave", ()=>{ state.hover=null; renderBump(); });
+    g.querySelectorAll("circle").forEach(c=>{
+      c.addEventListener("mousemove", e=>{
+        const i = +c.dataset.i, row = ROWS.find(r=>r.name===name);
+        showTip(e, `<b>${name}</b><br>${DAYS[i]} · rank #${row.ranks[i]}<br>${fmt(row.scores[i])} pts`);
+      });
+      c.addEventListener("mouseleave", hideTip);
+    });
+  });
+  svg.querySelectorAll(".mlabel").forEach(g=>{
+    const name = g.dataset.name;
+    g.addEventListener("mouseenter", ()=>{ state.hover=name; renderBump(); });
+    g.addEventListener("mouseleave", ()=>{ state.hover=null; renderBump(); });
+  });
+  renderLegend();
+}
+
+function renderLegend(){
+  const box = document.getElementById("legend");
+  box.innerHTML = "";
+  ROWS.filter(r=>state.selected.has(r.name)).forEach(r=>{
+    const el = document.createElement("span");
+    el.className="tag";
+    el.innerHTML = `<span class="dot" style="background:${colorOf(r.name)}"></span>${r.name}`;
+    el.onclick = ()=>{ state.selected.delete(r.name); renderBump(); syncTable(); };
+    box.appendChild(el);
+  });
+  if (!state.selected.size) box.innerHTML = '<span style="color:var(--muted);font-size:12.5px">No members selected — add some with the dropdown above.</span>';
+}
+
+document.getElementById("zoomSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on", x===b));
+  state.zoom = b.dataset.zoom; renderBump();
+});
+document.getElementById("resetSel").onclick = ()=>{
+  state.selected = new Set(ROWS.slice(0,8).map(r=>r.name)); renderBump(); syncTable();
+};
+document.getElementById("clearSel").onclick = ()=>{ state.selected.clear(); renderBump(); syncTable(); };
+
+const addSel = document.getElementById("addMember");
+ROWS.forEach(r=>{ const o=document.createElement("option"); o.value=r.name; o.textContent=r.name; addSel.appendChild(o); });
+addSel.onchange = ()=>{ if(addSel.value){ state.selected.add(addSel.value); addSel.value=""; renderBump(); syncTable(); } };
+
+/* ---------- pivot table ---------- */
+const tbl = { mode:"rank", sortKey:"rank", dir:1, query:"" };
+
+function heat(rank){
+  // 1 -> deep teal, 98 -> light rose
+  const t = Math.min(1, Math.max(0, (rank-1)/97));
+  const c1=[15,118,110], c2=[185,28,28];
+  const mix = c1.map((v,i)=> Math.round(v + (c2[i]-v)*t));
+  const alpha = 0.10 + 0.55*(1-t);
+  const lum = (0.299*mix[0] + 0.587*mix[1] + 0.114*mix[2])/255 * alpha;
+  return { bg:`rgba(${mix[0]},${mix[1]},${mix[2]},${alpha.toFixed(2)})`,
+           fg: lum > 0.28 ? "#ffffff" : "inherit" };
+}
+
+function syncTable(){ renderTable(); }
+
+function renderTable(){
+  const tbody = document.querySelector("#pivot tbody");
+  let list = ROWS.filter(r=> !tbl.query || r.name.toLowerCase().includes(tbl.query.toLowerCase()));
+  const key = tbl.sortKey;
+  list = list.slice().sort((a,b)=>{
+    let va, vb;
+    if (key==="rank"){ va=a.rank; vb=b.rank; }
+    else if (key==="name"){ return a.name.localeCompare(b.name)*tbl.dir; }
+    else if (key==="total"){ va=a.total; vb=b.total; }
+    else if (key==="delta"){ va=(a.ranks[0]-a.ranks[5]); vb=(b.ranks[0]-b.ranks[5]); }
+    else if (key.startsWith("r")){ const i=+key.slice(1); va=a.ranks[i]; vb=b.ranks[i]; }
+    return (va-vb)*tbl.dir;
+  });
+  document.getElementById("rowCount").textContent = list.length+" of "+ROWS.length+" members";
+  let out = "";
+  list.forEach(r=>{
+    const delta = r.ranks[0]-r.ranks[5];
+    const dCls = delta>0? "up" : delta<0? "down" : "flat";
+    const dTxt = delta>0? "▲ "+delta : delta<0? "▼ "+Math.abs(delta) : "—";
+    out += `<tr data-name="${r.name}" class="${state.selected.has(r.name)?"sel":""}">`;
+    out += `<td class="num">${r.rank}</td>`;
+    out += `<td><span class="name-cell"><span class="dot" style="background:${colorOf(r.name)}"></span>${r.name}</span></td>`;
+    r.ranks.forEach((rk,i)=>{
+      const sat = i===5? " sat-col":"";
+      let cell;
+      if (tbl.mode==="rank") cell = `<span style="font-weight:600">${rk}</span>`;
+      else if (tbl.mode==="score") cell = fmt(r.scores[i]);
+      else cell = `<span style="font-weight:600">${rk}</span><span style="color:var(--muted);font-size:11px"> · ${fmtShort(r.scores[i])}</span>`;
+      const bgH = tbl.mode==="score" ? null : heat(rk);
+      out += `<td class="num${sat}" style="${bgH? 'background:'+bgH.bg+';'+(bgH.fg!=='inherit'?'color:'+bgH.fg:''):''}">${cell}</td>`;
+    });
+    out += `<td class="num" style="font-weight:600">${fmt(r.total)}</td>`;
+    out += `<td class="num ${dCls}">${dTxt}</td>`;
+    out += `</tr>`;
+  });
+  tbody.innerHTML = out;
+  tbody.querySelectorAll("tr").forEach(tr=>{
+    tr.onclick = ()=>{
+      const n = tr.dataset.name;
+      if (state.selected.has(n)) state.selected.delete(n); else state.selected.add(n);
+      tr.classList.toggle("sel"); renderBump();
+    };
+  });
+}
+
+document.getElementById("modeSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on", x===b));
+  tbl.mode = b.dataset.mode; renderTable();
+});
+document.getElementById("search").addEventListener("input", e=>{
+  tbl.query = e.target.value.trim(); renderTable();
+});
+document.getElementById("expand").onclick = e=>{
+  const w = document.querySelector(".tbl-wrap");
+  const on = w.style.maxHeight === "none";
+  w.style.maxHeight = on ? "620px" : "none";
+  e.target.textContent = on ? "Show all rows" : "Collapse";
+};
+document.querySelectorAll("#pivot thead th").forEach(th=>{
+  th.addEventListener("click", ()=>{
+    const k = th.dataset.key;
+    if (tbl.sortKey===k) tbl.dir *= -1; else { tbl.sortKey=k; tbl.dir = 1; }
+    renderTable();
+  });
+});
+
+/* ---------- movers ---------- */
+function renderMovers(){
+  const withDelta = ROWS.map(r=>({name:r.name, d:r.ranks[0]-r.ranks[5], from:r.ranks[0], to:r.ranks[5]}));
+  const climbers = withDelta.slice().sort((a,b)=>b.d-a.d).slice(0,6);
+  const fallers  = withDelta.slice().sort((a,b)=>a.d-b.d).slice(0,6);
+  const line = m => `<div class="mover"><span><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colorOf(m.name)};margin-right:8px"></span>${m.name}</span>
+     <span>#${m.from} → #${m.to} <span class="${m.d>0?'up':m.d<0?'down':'flat'}">${m.d>0?'▲'+m.d:m.d<0?'▼'+Math.abs(m.d):'—'}</span></span></div>`;
+  document.getElementById("climbers").innerHTML = climbers.map(line).join("");
+  document.getElementById("fallers").innerHTML = fallers.map(line).join("");
+}
+
+renderBars(); renderStats(); renderBump(); renderTable(); renderMovers();
+</script>
+</body>
+</html>
